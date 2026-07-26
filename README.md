@@ -1,6 +1,13 @@
 # smart_pro_reload
 
-A new Flutter project.
+Smart Pro Reload Flutter PWA.
+
+## Cloudflare Pages
+
+Use these build settings:
+
+- Build command: `sh scripts/cloudflare_build.sh`
+- Build output directory: `build/web`
 
 ## Getting Started
 
