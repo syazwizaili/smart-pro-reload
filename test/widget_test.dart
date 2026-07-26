@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_custom_icons/flutter_custom_icons.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:smart_pro_reload/src/app/app.dart';
+import 'package:smart_pro_reload/src/core/storage/in_memory_local_storage.dart';
+import 'package:smart_pro_reload/src/core/storage/local_storage_provider.dart';
+
+void main() {
+  testWidgets('shows the welcome screen', (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: SmartProReloadApp()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your laundry\nwallet, upgraded'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
+  });
+
+  testWidgets('navigates to phone number screen', (WidgetTester tester) async {
+    await tester.pumpWidget(const ProviderScope(child: SmartProReloadApp()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter your phone number'), findsOneWidget);
+    expect(find.text('Phone number'), findsOneWidget);
+  });
+
+  testWidgets('continues to name step after five phone digits', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const ProviderScope(child: SmartProReloadApp()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Continue'), findsNothing);
+
+    await tester.enterText(find.byType(EditableText), '12345');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Continue'), findsOneWidget);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('+60 12345'), findsOneWidget);
+    expect(find.byIcon(Icons.edit_rounded), findsOneWidget);
+    expect(find.text('Enter your name'), findsOneWidget);
+    expect(find.text('Name'), findsOneWidget);
+  });
+
+  testWidgets('stores account and redirects to dashboard', (
+    WidgetTester tester,
+  ) async {
+    final storage = InMemoryLocalStorage();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [localStorageProvider.overrideWithValue(storage)],
+        child: const SmartProReloadApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(EditableText), '12345');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(EditableText), 'Amin');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Submit'), findsOneWidget);
+
+    await tester.tap(find.text('Submit'));
+    await tester.pump();
+
+    expect(find.text('Creating your account'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 3800));
+
+    expect(find.text('Success, Your account is ready'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome, Amin'), findsOneWidget);
+    expect(find.byIcon(FluentIcons.notification), findsOneWidget);
+    expect(find.text('Main'), findsWidgets);
+    expect(find.byIcon(FluentIcons.receipt_text), findsOneWidget);
+    expect(find.byIcon(FluentIcons.profile), findsOneWidget);
+
+    final account = await storage.readJson('onboarding.account');
+    expect(account?['phoneNumber'], '+60 12345');
+    expect(account?['name'], 'Amin');
+  });
+
+  testWidgets('dashboard switches bottom navigation tabs', (
+    WidgetTester tester,
+  ) async {
+    final storage = InMemoryLocalStorage();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [localStorageProvider.overrideWithValue(storage)],
+        child: const SmartProReloadApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), '12345');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'Amin');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(FluentIcons.receipt_text));
+    await tester.pumpAndSettle();
+    expect(find.text('Transactions'), findsWidgets);
+    expect(find.byIcon(FluentIcons.notification), findsNothing);
+    expect(
+      find.text('Reload transactions history will appear here.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byIcon(FluentIcons.profile));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile'), findsWidgets);
+    expect(find.text('Update profile'), findsOneWidget);
+    expect(find.text('Change phone number'), findsOneWidget);
+    expect(find.text('RFID cards'), findsOneWidget);
+    expect(find.text('Notification'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Biometrics'), findsOneWidget);
+    expect(find.text('FAQ'), findsOneWidget);
+    expect(find.text('Terms & Conditions'), findsOneWidget);
+    expect(find.text('Privacy Policies'), findsOneWidget);
+
+    await tester.drag(find.byType(Scrollable), const Offset(0, -260));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Logout'), findsOneWidget);
+  });
+}

@@ -1,0 +1,49 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
+import '../../features/onboarding/presentation/screens/phone_number_screen.dart';
+import '../../features/welcome/presentation/screens/welcome_screen.dart';
+
+enum AppRoute {
+  welcome('/'),
+  phoneNumber('/phone-number'),
+  dashboard('/dashboard');
+
+  const AppRoute(this.path);
+
+  final String path;
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    initialLocation: AppRoute.welcome.path,
+    routes: [
+      GoRoute(
+        path: AppRoute.welcome.path,
+        name: AppRoute.welcome.name,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoute.phoneNumber.path,
+        name: AppRoute.phoneNumber.name,
+        pageBuilder: (context, state) {
+          return NoTransitionPage<void>(
+            key: state.pageKey,
+            child: const PhoneNumberScreen(),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoute.dashboard.path,
+        name: AppRoute.dashboard.name,
+        pageBuilder: (context, state) {
+          return NoTransitionPage<void>(
+            key: state.pageKey,
+            child: const DashboardScreen(),
+          );
+        },
+      ),
+    ],
+  );
+});
