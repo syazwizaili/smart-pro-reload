@@ -26,6 +26,7 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
   late final Animation<double> _contentFade;
   late final Animation<Offset> _contentSlide;
   late final FocusNode _phoneFocusNode;
+  bool _isInputFocused = false;
   bool _isCreatingAccount = false;
 
   @override
@@ -76,14 +77,30 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
       }
     });
     _controller.forward();
+    _phoneFocusNode.addListener(_handlePhoneFocusChanged);
   }
 
   @override
   void dispose() {
+    _phoneFocusNode.removeListener(_handlePhoneFocusChanged);
     _phoneFocusNode.dispose();
     _warmGradientController.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _handlePhoneFocusChanged() {
+    _setInputFocused(_phoneFocusNode.hasFocus);
+  }
+
+  void _setInputFocused(bool isFocused) {
+    if (!mounted || _isCreatingAccount || _isInputFocused == isFocused) {
+      return;
+    }
+
+    setState(() {
+      _isInputFocused = isFocused;
+    });
   }
 
   Future<void> _createAccount({
@@ -96,6 +113,7 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
 
     setState(() {
       _isCreatingAccount = true;
+      _isInputFocused = false;
     });
     FocusScope.of(context).unfocus();
 
@@ -146,9 +164,21 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
                       context,
                     ).bottom;
                     final isKeyboardVisible = keyboardHeight > 0;
-                    final bottomOffset = isKeyboardVisible
-                        ? keyboardHeight + 18
-                        : (constraints.maxHeight * 0.5) - 110;
+                    final shouldDockInput =
+                        isKeyboardVisible || _isInputFocused;
+                    final centeredOffset = (constraints.maxHeight * 0.5) - 110;
+                    final focusedFallbackOffset = constraints.maxHeight * 0.38;
+                    final bottomOffset = shouldDockInput
+                        ? (isKeyboardVisible
+                              ? keyboardHeight + 18
+                              : focusedFallbackOffset)
+                        : centeredOffset;
+                    final maxBottom = constraints.maxHeight > 42
+                        ? constraints.maxHeight - 24
+                        : 18;
+                    final clampedBottom = bottomOffset
+                        .clamp(18.0, maxBottom)
+                        .toDouble();
 
                     return Stack(
                       children: [
@@ -157,7 +187,7 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
                           curve: Curves.easeOutCubic,
                           left: 0,
                           right: 0,
-                          bottom: bottomOffset.clamp(24, constraints.maxHeight),
+                          bottom: clampedBottom,
                           child: Center(
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 430),
@@ -186,6 +216,8 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
                                                 'phone-number-form',
                                               ),
                                               phoneFocusNode: _phoneFocusNode,
+                                              onInputFocusChanged:
+                                                  _setInputFocused,
                                               onSubmit: _createAccount,
                                             ),
                                     ),
@@ -353,10 +385,12 @@ class _PhoneNumberForm extends StatefulWidget {
   const _PhoneNumberForm({
     super.key,
     required this.phoneFocusNode,
+    required this.onInputFocusChanged,
     required this.onSubmit,
   });
 
   final FocusNode phoneFocusNode;
+  final ValueChanged<bool> onInputFocusChanged;
   final Future<void> Function({
     required String phoneNumber,
     required String name,
@@ -383,7 +417,7 @@ class _PhoneNumberFormState extends State<_PhoneNumberForm>
 
     _phoneController = TextEditingController()..addListener(_onPhoneChanged);
     _nameController = TextEditingController()..addListener(_onNameChanged);
-    _nameFocusNode = FocusNode();
+    _nameFocusNode = FocusNode()..addListener(_notifyInputFocusChanged);
     _buttonController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -406,11 +440,18 @@ class _PhoneNumberFormState extends State<_PhoneNumberForm>
     _nameController
       ..removeListener(_onNameChanged)
       ..dispose();
+    _nameFocusNode.removeListener(_notifyInputFocusChanged);
     _nameFocusNode.dispose();
     _buttonController.dispose();
     _nameButtonController.dispose();
     _nameStepController.dispose();
     super.dispose();
+  }
+
+  void _notifyInputFocusChanged() {
+    widget.onInputFocusChanged(
+      widget.phoneFocusNode.hasFocus || _nameFocusNode.hasFocus,
+    );
   }
 
   void _onPhoneChanged() {
@@ -447,8 +488,10 @@ class _PhoneNumberFormState extends State<_PhoneNumberForm>
       _isNameStep = true;
     });
     widget.phoneFocusNode.unfocus();
+    widget.onInputFocusChanged(true);
     _nameStepController.forward(from: 0).whenComplete(() {
       if (mounted) {
+        widget.onInputFocusChanged(true);
         _nameFocusNode.requestFocus();
       }
     });
@@ -462,6 +505,7 @@ class _PhoneNumberFormState extends State<_PhoneNumberForm>
     _buttonController.value = 1;
     _nameButtonController.reset();
     _nameFocusNode.unfocus();
+    widget.onInputFocusChanged(true);
     widget.phoneFocusNode.requestFocus();
   }
 
