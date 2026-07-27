@@ -116,6 +116,7 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           _TopGradientOrb(animation: _gradientTravel, warmth: _gradientWarmth),
@@ -139,34 +140,64 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
                     },
                   ),
                 ),
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 430),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 28),
-                      child: FadeTransition(
-                        opacity: _contentFade,
-                        child: SlideTransition(
-                          position: _contentSlide,
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 520),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeOutCubic,
-                            child: _isCreatingAccount
-                                ? _CreatingAccountIndicator(
-                                    key: ValueKey('creating-account'),
-                                    animation: _warmGradientController,
-                                  )
-                                : _PhoneNumberForm(
-                                    key: const ValueKey('phone-number-form'),
-                                    phoneFocusNode: _phoneFocusNode,
-                                    onSubmit: _createAccount,
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final keyboardHeight = MediaQuery.viewInsetsOf(
+                      context,
+                    ).bottom;
+                    final isKeyboardVisible = keyboardHeight > 0;
+                    final bottomOffset = isKeyboardVisible
+                        ? keyboardHeight + 18
+                        : (constraints.maxHeight * 0.5) - 110;
+
+                    return Stack(
+                      children: [
+                        AnimatedPositioned(
+                          duration: const Duration(milliseconds: 520),
+                          curve: Curves.easeOutCubic,
+                          left: 0,
+                          right: 0,
+                          bottom: bottomOffset.clamp(24, constraints.maxHeight),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 430),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 28,
+                                ),
+                                child: FadeTransition(
+                                  opacity: _contentFade,
+                                  child: SlideTransition(
+                                    position: _contentSlide,
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(
+                                        milliseconds: 520,
+                                      ),
+                                      switchInCurve: Curves.easeOutCubic,
+                                      switchOutCurve: Curves.easeOutCubic,
+                                      child: _isCreatingAccount
+                                          ? _CreatingAccountIndicator(
+                                              key: ValueKey('creating-account'),
+                                              animation:
+                                                  _warmGradientController,
+                                            )
+                                          : _PhoneNumberForm(
+                                              key: const ValueKey(
+                                                'phone-number-form',
+                                              ),
+                                              phoneFocusNode: _phoneFocusNode,
+                                              onSubmit: _createAccount,
+                                            ),
+                                    ),
                                   ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
