@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -26,6 +28,8 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
   late final Animation<double> _contentFade;
   late final Animation<Offset> _contentSlide;
   late final FocusNode _phoneFocusNode;
+  final List<Timer> _dockTimers = [];
+  double _largestContentHeight = 0;
   bool _isInputFocused = false;
   bool _isCreatingAccount = false;
 
@@ -84,6 +88,7 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _clearDockTimers();
     _phoneFocusNode.removeListener(_handlePhoneFocusChanged);
     _phoneFocusNode.dispose();
     _warmGradientController.dispose();
@@ -123,9 +128,18 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
   }
 
   void _settleInputDock() {
+    _clearDockTimers();
     _refreshInputDock();
-    Future<void>.delayed(const Duration(milliseconds: 180), _refreshInputDock);
-    Future<void>.delayed(const Duration(milliseconds: 420), _refreshInputDock);
+    _dockTimers
+      ..add(Timer(const Duration(milliseconds: 180), _refreshInputDock))
+      ..add(Timer(const Duration(milliseconds: 420), _refreshInputDock));
+  }
+
+  void _clearDockTimers() {
+    for (final timer in _dockTimers) {
+      timer.cancel();
+    }
+    _dockTimers.clear();
   }
 
   Future<void> _createAccount({
@@ -185,15 +199,24 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
                 ),
                 LayoutBuilder(
                   builder: (context, constraints) {
+                    if (constraints.maxHeight > _largestContentHeight) {
+                      _largestContentHeight = constraints.maxHeight;
+                    }
+
                     final keyboardHeight = MediaQuery.viewInsetsOf(
                       context,
                     ).bottom;
                     final isKeyboardVisible = keyboardHeight > 0;
+                    final didViewportShrink =
+                        _largestContentHeight - constraints.maxHeight > 120;
                     final shouldDockInput =
-                        isKeyboardVisible || _isInputFocused;
+                        isKeyboardVisible || didViewportShrink;
                     final centeredOffset = (constraints.maxHeight * 0.5) - 110;
+                    final dockedBottomOffset = kIsWeb
+                        ? 18.0
+                        : keyboardHeight + 18;
                     final bottomOffset = shouldDockInput
-                        ? (isKeyboardVisible ? keyboardHeight + 18 : 18)
+                        ? dockedBottomOffset
                         : centeredOffset;
                     final maxBottom = constraints.maxHeight > 42
                         ? constraints.maxHeight - 24
