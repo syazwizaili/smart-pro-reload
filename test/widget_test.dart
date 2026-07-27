@@ -101,6 +101,46 @@ void main() {
     expect(find.byIcon(FluentIcons.receipt_text), findsOneWidget);
     expect(find.byIcon(FluentIcons.profile), findsOneWidget);
 
+    await tester.tap(find.text('Reload'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose reload package'), findsOneWidget);
+    expect(find.text('Reload RM100'), findsOneWidget);
+    expect(find.text('Get 110 pts credit'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable), const Offset(0, -360));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter custom amount'), findsOneWidget);
+    expect(find.text('Pay RM100'), findsOneWidget);
+
+    await tester.tap(find.text('Enter custom amount'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your reload amount'), findsOneWidget);
+    expect(find.text('Reload RM100'), findsNothing);
+    expect(find.text('Pay'), findsOneWidget);
+
+    for (final key in ['2', '5', '.', '5', '0']) {
+      await tester.tap(find.text(key));
+      await tester.pump(const Duration(milliseconds: 80));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Pay RM25.50'), findsOneWidget);
+
+    await tester.tap(find.text('Pay RM25.50'));
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(
+      find.byKey(const ValueKey('reload-payment-spinner')),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('SPR-20260722-1004'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Credit Balance'), findsOneWidget);
+    expect(find.text('50.30'), findsOneWidget);
+
     await tester.tap(find.byIcon(FluentIcons.notification));
     await tester.pumpAndSettle();
     expect(find.text('Notifications'), findsOneWidget);

@@ -151,31 +151,33 @@ class _NotificationDetailContentState extends State<_NotificationDetailContent>
             constraints: const BoxConstraints(maxWidth: 430),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   widget.title,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  textAlign: TextAlign.start,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: const Color(0xFF111318),
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0,
                     height: 1.08,
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 4),
                 Text(
                   widget.dateTime,
-                  textAlign: TextAlign.center,
+                  textAlign: TextAlign.start,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: const Color(0xFF111318).withValues(alpha: 0.48),
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0,
                   ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 42),
                 Text(
                   widget.description,
-                  textAlign: TextAlign.center,
+                  textAlign: TextAlign.start,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: const Color(0xFF111318).withValues(alpha: 0.68),
                     fontWeight: FontWeight.w700,

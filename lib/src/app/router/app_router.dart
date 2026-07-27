@@ -6,6 +6,7 @@ import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/notifications/presentation/screens/notification_detail_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/onboarding/presentation/screens/phone_number_screen.dart';
+import '../../features/reload/presentation/screens/reload_screen.dart';
 import '../../features/transactions/presentation/screens/transaction_receipt_screen.dart';
 import '../../features/welcome/presentation/screens/welcome_screen.dart';
 
@@ -13,6 +14,7 @@ enum AppRoute {
   welcome('/'),
   phoneNumber('/phone-number'),
   dashboard('/dashboard'),
+  reload('/reload'),
   notifications('/notifications'),
   notificationDetail('/notifications/:notificationId'),
   transactionReceipt('/transactions/:transactionId');
@@ -52,6 +54,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: AppRoute.reload.path,
+        name: AppRoute.reload.name,
+        pageBuilder: (context, state) {
+          return _softTransitionPage(
+            key: state.pageKey,
+            child: const ReloadScreen(),
+          );
+        },
+      ),
+      GoRoute(
         path: AppRoute.notifications.path,
         name: AppRoute.notifications.name,
         pageBuilder: (context, state) {
@@ -81,6 +93,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             key: state.pageKey,
             child: TransactionReceiptScreen(
               transactionId: state.pathParameters['transactionId'] ?? '',
+              doneLocation: state.uri.queryParameters['done'],
             ),
           );
         },

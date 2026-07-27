@@ -430,9 +430,9 @@ class _MainDashboardViewState extends State<_MainDashboardView>
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final available = widget.balance.maybeWhen(
-      data: (value) => _formatPoints(value.availableCents),
-      orElse: () => '0.00',
+    final availableCents = widget.balance.maybeWhen(
+      data: (value) => value.availableCents,
+      orElse: () => 0,
     );
 
     return ListView(
@@ -461,15 +461,22 @@ class _MainDashboardViewState extends State<_MainDashboardView>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  available,
-                  style: textTheme.displayLarge?.copyWith(
-                    color: const Color(0xFF111318),
-                    fontSize: 62,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 0,
-                    height: 0.98,
-                  ),
+                TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: availableCents / 100),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, child) {
+                    return Text(
+                      value.toStringAsFixed(2),
+                      style: textTheme.displayLarge?.copyWith(
+                        color: const Color(0xFF111318),
+                        fontSize: 62,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0,
+                        height: 0.98,
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(width: 8),
                 Padding(
@@ -575,59 +582,81 @@ class _ReloadAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Row(
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: const Color(0xFF111318),
-            borderRadius: BorderRadius.circular(19),
-          ),
-          child: const Icon(Icons.add_rounded, color: Colors.white, size: 24),
-        ),
-        const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Reload',
-              style: textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF111318),
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  'Last reload $reloadAmount',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF111318).withValues(alpha: 0.48),
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => context.push('/reload'),
+        borderRadius: BorderRadius.circular(22),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(19),
+                  border: Border.all(
+                    color: const Color(0xFF111318),
+                    width: 1.6,
                   ),
                 ),
-                const SizedBox(width: 4),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 1),
-                  child: Text(
-                    'pts',
-                    style: textTheme.labelSmall?.copyWith(
-                      color: const Color(0xFF111318).withValues(alpha: 0.42),
+                child: const Icon(
+                  Icons.add_rounded,
+                  color: Color(0xFF111318),
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Reload',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: const Color(0xFF111318),
                       fontWeight: FontWeight.w900,
                       letterSpacing: 0,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(height: 2),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'Last reload $reloadAmount',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: const Color(
+                            0xFF111318,
+                          ).withValues(alpha: 0.48),
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 1),
+                        child: Text(
+                          'pts',
+                          style: textTheme.labelSmall?.copyWith(
+                            color: const Color(
+                              0xFF111318,
+                            ).withValues(alpha: 0.42),
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-      ],
+      ),
     );
   }
 }

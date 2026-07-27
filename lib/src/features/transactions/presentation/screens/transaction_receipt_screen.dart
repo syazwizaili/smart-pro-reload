@@ -8,9 +8,14 @@ import '../../domain/entities/transaction_record.dart';
 import '../widgets/transactions_list_view.dart';
 
 class TransactionReceiptScreen extends StatelessWidget {
-  const TransactionReceiptScreen({super.key, required this.transactionId});
+  const TransactionReceiptScreen({
+    super.key,
+    required this.transactionId,
+    this.doneLocation,
+  });
 
   final String transactionId;
+  final String? doneLocation;
 
   @override
   Widget build(BuildContext context) {
@@ -24,11 +29,13 @@ class TransactionReceiptScreen extends StatelessWidget {
               children: [
                 const _ReceiptGradientBackground(),
                 SafeArea(child: _ReceiptContent(transaction: transaction)),
-                const Positioned(
+                Positioned(
                   left: 22,
                   right: 22,
                   bottom: 0,
-                  child: SafeArea(child: _ReceiptDoneButton()),
+                  child: SafeArea(
+                    child: _ReceiptDoneButton(doneLocation: doneLocation),
+                  ),
                 ),
               ],
             ),
@@ -37,7 +44,9 @@ class TransactionReceiptScreen extends StatelessWidget {
 }
 
 class _ReceiptDoneButton extends StatelessWidget {
-  const _ReceiptDoneButton();
+  const _ReceiptDoneButton({required this.doneLocation});
+
+  final String? doneLocation;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +55,15 @@ class _ReceiptDoneButton extends StatelessWidget {
       child: SizedBox(
         height: 56,
         child: FilledButton(
-          onPressed: () => context.pop(),
+          onPressed: () {
+            final target = doneLocation;
+            if (target == null || target.isEmpty) {
+              context.pop();
+              return;
+            }
+
+            context.go(target);
+          },
           style: FilledButton.styleFrom(
             backgroundColor: const Color(0xFF111318),
             foregroundColor: Colors.white,

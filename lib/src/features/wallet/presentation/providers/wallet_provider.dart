@@ -25,6 +25,31 @@ final saveWalletBalanceProvider = Provider<SaveWalletBalance>((ref) {
   return SaveWalletBalance(ref.watch(walletRepositoryProvider));
 });
 
-final walletBalanceProvider = FutureProvider<WalletBalance>((ref) {
-  return ref.watch(getWalletBalanceProvider)(const NoParams());
-});
+final walletBalanceProvider =
+    AsyncNotifierProvider<WalletBalanceNotifier, WalletBalance>(
+      WalletBalanceNotifier.new,
+    );
+
+class WalletBalanceNotifier extends AsyncNotifier<WalletBalance> {
+  @override
+  Future<WalletBalance> build() {
+    return ref.watch(getWalletBalanceProvider)(const NoParams());
+  }
+
+  Future<void> reload({required int creditCents}) async {
+    final previous =
+        state.maybeWhen<WalletBalance?>(
+          data: (value) => value,
+          orElse: () => null,
+        ) ??
+        await future;
+    final next = previous.copyWith(
+      availableCents: previous.availableCents + creditCents,
+      reloadCents: creditCents,
+      updatedAt: DateTime.now(),
+    );
+
+    state = AsyncData(next);
+    await ref.read(saveWalletBalanceProvider)(next);
+  }
+}
