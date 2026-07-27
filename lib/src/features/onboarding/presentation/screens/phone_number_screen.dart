@@ -15,7 +15,7 @@ class PhoneNumberScreen extends ConsumerStatefulWidget {
 }
 
 class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   static const _accountStorageKey = 'onboarding.account';
 
   late final AnimationController _controller;
@@ -69,6 +69,7 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
           ),
         );
 
+    WidgetsBinding.instance.addObserver(this);
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed &&
           mounted &&
@@ -82,11 +83,17 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _phoneFocusNode.removeListener(_handlePhoneFocusChanged);
     _phoneFocusNode.dispose();
     _warmGradientController.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    _refreshInputDock();
   }
 
   void _handlePhoneFocusChanged() {
@@ -101,6 +108,24 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
     setState(() {
       _isInputFocused = isFocused;
     });
+
+    if (isFocused) {
+      _settleInputDock();
+    }
+  }
+
+  void _refreshInputDock() {
+    if (!mounted || _isCreatingAccount || !_isInputFocused) {
+      return;
+    }
+
+    setState(() {});
+  }
+
+  void _settleInputDock() {
+    _refreshInputDock();
+    Future<void>.delayed(const Duration(milliseconds: 180), _refreshInputDock);
+    Future<void>.delayed(const Duration(milliseconds: 420), _refreshInputDock);
   }
 
   Future<void> _createAccount({
@@ -167,11 +192,8 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
                     final shouldDockInput =
                         isKeyboardVisible || _isInputFocused;
                     final centeredOffset = (constraints.maxHeight * 0.5) - 110;
-                    final focusedFallbackOffset = constraints.maxHeight * 0.38;
                     final bottomOffset = shouldDockInput
-                        ? (isKeyboardVisible
-                              ? keyboardHeight + 18
-                              : focusedFallbackOffset)
+                        ? (isKeyboardVisible ? keyboardHeight + 18 : 18)
                         : centeredOffset;
                     final maxBottom = constraints.maxHeight > 42
                         ? constraints.maxHeight - 24
