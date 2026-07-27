@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_custom_icons/flutter_custom_icons.dart';
 import 'package:go_router/go_router.dart';
@@ -74,55 +72,33 @@ class _ReceiptGradientBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return Positioned.fill(
       child: IgnorePointer(
-        child: Stack(
-          children: [
-            Positioned(
-              top: -160,
-              left: -120,
-              width: 360,
-              height: 360,
-              child: _BlurredOrb(color: const Color(0xFF53A7FF)),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(-0.78, -1.05),
+              radius: 1.08,
+              colors: [
+                const Color(0xFF53A7FF).withValues(alpha: 0.34),
+                const Color(0xFF7C5CFF).withValues(alpha: 0.16),
+                const Color(0xFFF7F9FD).withValues(alpha: 0),
+              ],
+              stops: const [0, 0.42, 1],
             ),
-            Positioned(
-              top: 80,
-              right: -160,
-              width: 340,
-              height: 340,
-              child: _BlurredOrb(color: const Color(0xFF7C5CFF)),
-            ),
-            Positioned(
-              bottom: -180,
-              left: 20,
-              width: 380,
-              height: 380,
-              child: _BlurredOrb(color: const Color(0xFF22C55E)),
-            ),
-            Positioned.fill(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 54, sigmaY: 54),
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(color: Colors.transparent),
-                ),
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(0.88, 1.04),
+                radius: 1.02,
+                colors: [
+                  const Color(0xFF22C55E).withValues(alpha: 0.2),
+                  const Color(0xFFF7F9FD).withValues(alpha: 0),
+                ],
+                stops: const [0, 1],
               ),
             ),
-          ],
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class _BlurredOrb extends StatelessWidget {
-  const _BlurredOrb({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color.withValues(alpha: 0.28),
       ),
     );
   }
@@ -191,7 +167,6 @@ class _ReceiptRevealState extends State<_ReceiptReveal>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fade;
-  late final Animation<double> _scale;
   late final Animation<Offset> _slide;
   Timer? _timer;
 
@@ -200,15 +175,11 @@ class _ReceiptRevealState extends State<_ReceiptReveal>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 520),
+      duration: const Duration(milliseconds: 360),
     );
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _scale = Tween<double>(
-      begin: 0.96,
-      end: 1,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
     _slide = Tween<Offset>(
-      begin: const Offset(0, 0.08),
+      begin: const Offset(0, 0.03),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
     _timer = Timer(widget.delay, () {
@@ -229,10 +200,7 @@ class _ReceiptRevealState extends State<_ReceiptReveal>
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: _fade,
-      child: SlideTransition(
-        position: _slide,
-        child: ScaleTransition(scale: _scale, child: widget.child),
-      ),
+      child: SlideTransition(position: _slide, child: widget.child),
     );
   }
 }
@@ -250,90 +218,81 @@ class _ReceiptHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(26),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.78),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.72)),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF111318).withValues(alpha: 0.08),
-                blurRadius: 36,
-                offset: const Offset(0, 18),
-              ),
-            ],
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.86),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.82)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF111318).withValues(alpha: 0.07),
+            blurRadius: 28,
+            offset: const Offset(0, 14),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TransactionSummarySurface(
-                transaction: transaction,
-                backgroundColor: Colors.white.withValues(alpha: 0.64),
-                borderRadius: 20,
-                padding: const EdgeInsets.all(16),
-              ),
-              const SizedBox(height: 22),
-              Text(
-                transaction.formattedAmount,
-                textAlign: TextAlign.center,
-                style: textTheme.displaySmall?.copyWith(
-                  color: const Color(0xFF111318),
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                transaction.title,
-                textAlign: TextAlign.center,
-                style: textTheme.bodySmall?.copyWith(
-                  color: const Color(0xFF111318).withValues(alpha: 0.58),
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        transaction.status == TransactionStatus.failed
-                            ? FluentIcons.close_circle
-                            : FluentIcons.tick_circle,
-                        color: statusColor,
-                        size: 17,
-                      ),
-                      const SizedBox(width: 7),
-                      Text(
-                        transaction.status.label,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: statusColor,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TransactionSummarySurface(
+            transaction: transaction,
+            backgroundColor: Colors.white.withValues(alpha: 0.72),
+            borderRadius: 20,
+            padding: const EdgeInsets.all(16),
           ),
-        ),
+          const SizedBox(height: 22),
+          Text(
+            transaction.formattedAmount,
+            textAlign: TextAlign.center,
+            style: textTheme.displaySmall?.copyWith(
+              color: const Color(0xFF111318),
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            transaction.title,
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall?.copyWith(
+              color: const Color(0xFF111318).withValues(alpha: 0.58),
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    transaction.status == TransactionStatus.failed
+                        ? FluentIcons.close_circle
+                        : FluentIcons.tick_circle,
+                    color: statusColor,
+                    size: 17,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    transaction.status.label,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: statusColor,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -347,45 +306,39 @@ class _ReceiptSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.68)),
-          ),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 2),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    title,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFF111318).withValues(alpha: 0.52),
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0,
-                    ),
-                  ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.84),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.78)),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 2),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFF111318).withValues(alpha: 0.52),
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0,
                 ),
               ),
-              for (var index = 0; index < rows.length; index++) ...[
-                rows[index],
-                if (index != rows.length - 1)
-                  Divider(
-                    height: 1,
-                    indent: 16,
-                    endIndent: 16,
-                    color: const Color(0xFF111318).withValues(alpha: 0.06),
-                  ),
-              ],
-            ],
+            ),
           ),
-        ),
+          for (var index = 0; index < rows.length; index++) ...[
+            rows[index],
+            if (index != rows.length - 1)
+              Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 16,
+                color: const Color(0xFF111318).withValues(alpha: 0.06),
+              ),
+          ],
+        ],
       ),
     );
   }

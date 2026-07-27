@@ -53,8 +53,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) {
           return CustomTransitionPage<void>(
             key: state.pageKey,
-            transitionDuration: const Duration(milliseconds: 420),
-            reverseTransitionDuration: const Duration(milliseconds: 320),
+            transitionDuration: const Duration(milliseconds: 280),
+            reverseTransitionDuration: const Duration(milliseconds: 220),
             child: TransactionReceiptScreen(
               transactionId: state.pathParameters['transactionId'] ?? '',
             ),
@@ -70,7 +70,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     opacity: curve,
                     child: SlideTransition(
                       position: Tween<Offset>(
-                        begin: const Offset(0, 0.035),
+                        begin: const Offset(0, 0.02),
                         end: Offset.zero,
                       ).animate(curve),
                       child: ScaleTransition(

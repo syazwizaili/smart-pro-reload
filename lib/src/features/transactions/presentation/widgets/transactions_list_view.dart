@@ -256,11 +256,11 @@ class _TransactionTileState extends State<_TransactionTile> {
   @override
   Widget build(BuildContext context) {
     return AnimatedScale(
-      duration: const Duration(milliseconds: 150),
+      duration: const Duration(milliseconds: 110),
       curve: Curves.easeOutCubic,
-      scale: _isPressed ? 0.975 : 1,
+      scale: _isPressed ? 0.985 : 1,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: const Duration(milliseconds: 110),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
@@ -268,9 +268,9 @@ class _TransactionTileState extends State<_TransactionTile> {
             BoxShadow(
               color: const Color(
                 0xFF0B72FF,
-              ).withValues(alpha: _isPressed ? 0.12 : 0),
-              blurRadius: _isPressed ? 24 : 0,
-              offset: const Offset(0, 10),
+              ).withValues(alpha: _isPressed ? 0.08 : 0),
+              blurRadius: _isPressed ? 12 : 0,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
