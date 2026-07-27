@@ -1,7 +1,5 @@
-import 'dart:async';
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -17,7 +15,7 @@ class PhoneNumberScreen extends ConsumerStatefulWidget {
 }
 
 class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
-    with TickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin {
   static const _accountStorageKey = 'onboarding.account';
 
   late final AnimationController _controller;
@@ -28,9 +26,7 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
   late final Animation<double> _contentFade;
   late final Animation<Offset> _contentSlide;
   late final FocusNode _phoneFocusNode;
-  final List<Timer> _dockTimers = [];
   double _largestContentHeight = 0;
-  bool _isInputFocused = false;
   bool _isCreatingAccount = false;
 
   @override
@@ -73,7 +69,6 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
           ),
         );
 
-    WidgetsBinding.instance.addObserver(this);
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed &&
           mounted &&
@@ -82,64 +77,14 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
       }
     });
     _controller.forward();
-    _phoneFocusNode.addListener(_handlePhoneFocusChanged);
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _clearDockTimers();
-    _phoneFocusNode.removeListener(_handlePhoneFocusChanged);
     _phoneFocusNode.dispose();
     _warmGradientController.dispose();
     _controller.dispose();
     super.dispose();
-  }
-
-  @override
-  void didChangeMetrics() {
-    _refreshInputDock();
-  }
-
-  void _handlePhoneFocusChanged() {
-    _setInputFocused(_phoneFocusNode.hasFocus);
-  }
-
-  void _setInputFocused(bool isFocused) {
-    if (!mounted || _isCreatingAccount || _isInputFocused == isFocused) {
-      return;
-    }
-
-    setState(() {
-      _isInputFocused = isFocused;
-    });
-
-    if (isFocused) {
-      _settleInputDock();
-    }
-  }
-
-  void _refreshInputDock() {
-    if (!mounted || _isCreatingAccount || !_isInputFocused) {
-      return;
-    }
-
-    setState(() {});
-  }
-
-  void _settleInputDock() {
-    _clearDockTimers();
-    _refreshInputDock();
-    _dockTimers
-      ..add(Timer(const Duration(milliseconds: 180), _refreshInputDock))
-      ..add(Timer(const Duration(milliseconds: 420), _refreshInputDock));
-  }
-
-  void _clearDockTimers() {
-    for (final timer in _dockTimers) {
-      timer.cancel();
-    }
-    _dockTimers.clear();
   }
 
   Future<void> _createAccount({
@@ -152,7 +97,6 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
 
     setState(() {
       _isCreatingAccount = true;
-      _isInputFocused = false;
     });
     FocusScope.of(context).unfocus();
 
@@ -203,36 +147,24 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
                       _largestContentHeight = constraints.maxHeight;
                     }
 
-                    final keyboardHeight = MediaQuery.viewInsetsOf(
-                      context,
-                    ).bottom;
-                    final isKeyboardVisible = keyboardHeight > 0;
-                    final didViewportShrink =
-                        _largestContentHeight - constraints.maxHeight > 120;
-                    final shouldDockInput =
-                        isKeyboardVisible || didViewportShrink;
-                    final centeredOffset = (constraints.maxHeight * 0.5) - 110;
-                    final dockedBottomOffset = kIsWeb
-                        ? 18.0
-                        : keyboardHeight + 18;
-                    final bottomOffset = shouldDockInput
-                        ? dockedBottomOffset
-                        : centeredOffset;
-                    final maxBottom = constraints.maxHeight > 42
-                        ? constraints.maxHeight - 24
-                        : 18;
-                    final clampedBottom = bottomOffset
-                        .clamp(18.0, maxBottom)
+                    final stableHeight = _largestContentHeight > 0
+                        ? _largestContentHeight
+                        : constraints.maxHeight;
+                    final centeredTop = (stableHeight * 0.5) - 100;
+                    final maxTop = constraints.maxHeight > 120
+                        ? constraints.maxHeight - 120
+                        : 0.0;
+                    final minTop = maxTop >= 96 ? 96.0 : 0.0;
+                    final clampedTop = centeredTop
+                        .clamp(minTop, maxTop)
                         .toDouble();
 
                     return Stack(
                       children: [
-                        AnimatedPositioned(
-                          duration: const Duration(milliseconds: 520),
-                          curve: Curves.easeOutCubic,
+                        Positioned(
                           left: 0,
                           right: 0,
-                          bottom: clampedBottom,
+                          top: clampedTop,
                           child: Center(
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 430),
@@ -261,8 +193,6 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
                                                 'phone-number-form',
                                               ),
                                               phoneFocusNode: _phoneFocusNode,
-                                              onInputFocusChanged:
-                                                  _setInputFocused,
                                               onSubmit: _createAccount,
                                             ),
                                     ),
@@ -430,12 +360,10 @@ class _PhoneNumberForm extends StatefulWidget {
   const _PhoneNumberForm({
     super.key,
     required this.phoneFocusNode,
-    required this.onInputFocusChanged,
     required this.onSubmit,
   });
 
   final FocusNode phoneFocusNode;
-  final ValueChanged<bool> onInputFocusChanged;
   final Future<void> Function({
     required String phoneNumber,
     required String name,
@@ -462,7 +390,7 @@ class _PhoneNumberFormState extends State<_PhoneNumberForm>
 
     _phoneController = TextEditingController()..addListener(_onPhoneChanged);
     _nameController = TextEditingController()..addListener(_onNameChanged);
-    _nameFocusNode = FocusNode()..addListener(_notifyInputFocusChanged);
+    _nameFocusNode = FocusNode();
     _buttonController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -485,18 +413,11 @@ class _PhoneNumberFormState extends State<_PhoneNumberForm>
     _nameController
       ..removeListener(_onNameChanged)
       ..dispose();
-    _nameFocusNode.removeListener(_notifyInputFocusChanged);
     _nameFocusNode.dispose();
     _buttonController.dispose();
     _nameButtonController.dispose();
     _nameStepController.dispose();
     super.dispose();
-  }
-
-  void _notifyInputFocusChanged() {
-    widget.onInputFocusChanged(
-      widget.phoneFocusNode.hasFocus || _nameFocusNode.hasFocus,
-    );
   }
 
   void _onPhoneChanged() {
@@ -533,10 +454,8 @@ class _PhoneNumberFormState extends State<_PhoneNumberForm>
       _isNameStep = true;
     });
     widget.phoneFocusNode.unfocus();
-    widget.onInputFocusChanged(true);
     _nameStepController.forward(from: 0).whenComplete(() {
       if (mounted) {
-        widget.onInputFocusChanged(true);
         _nameFocusNode.requestFocus();
       }
     });
@@ -550,7 +469,6 @@ class _PhoneNumberFormState extends State<_PhoneNumberForm>
     _buttonController.value = 1;
     _nameButtonController.reset();
     _nameFocusNode.unfocus();
-    widget.onInputFocusChanged(true);
     widget.phoneFocusNode.requestFocus();
   }
 
