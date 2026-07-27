@@ -182,21 +182,11 @@ class _BlueOrb extends StatelessWidget {
                 center: const Alignment(0, -0.1),
                 radius: 0.72,
                 colors: [
-                  const Color.fromARGB(
-                    255,
-                    24,
-                    50,
-                    244,
-                  ).withValues(alpha: 0.98),
-                  const Color.fromARGB(255, 5, 56, 241).withValues(alpha: 0.96),
-                  const Color(0xFF078BFF).withValues(alpha: 0.92),
-                  const Color.fromARGB(
-                    255,
-                    62,
-                    175,
-                    255,
-                  ).withValues(alpha: 0.8),
-                  const Color.fromARGB(255, 68, 186, 255).withValues(alpha: 0),
+                  const Color(0xFFB05CFF).withValues(alpha: 0.72),
+                  const Color(0xFFFF6CB7).withValues(alpha: 0.48),
+                  const Color(0xFFFF8F70).withValues(alpha: 0.36),
+                  const Color(0xFF8B5CF6).withValues(alpha: 0.22),
+                  Colors.white.withValues(alpha: 0),
                 ],
                 stops: const [0, 0.34, 0.58, 0.8, 1],
               ),
@@ -214,24 +204,9 @@ class _BlueOrb extends StatelessWidget {
                     center: Alignment.bottomCenter,
                     radius: 0.8,
                     colors: [
-                      const Color.fromARGB(
-                        255,
-                        139,
-                        180,
-                        255,
-                      ).withValues(alpha: 0.92),
-                      const Color.fromARGB(
-                        255,
-                        107,
-                        159,
-                        255,
-                      ).withValues(alpha: 0.62),
-                      const Color.fromARGB(
-                        255,
-                        58,
-                        125,
-                        248,
-                      ).withValues(alpha: 0),
+                      const Color(0xFFFF8F70).withValues(alpha: 0.38),
+                      const Color(0xFFFF6CB7).withValues(alpha: 0.24),
+                      Colors.white.withValues(alpha: 0),
                     ],
                     stops: const [0, 0.58, 1],
                   ),
@@ -281,7 +256,7 @@ class _WelcomeContent extends StatelessWidget {
                       child: Text(
                         'Your laundry\nwallet, upgraded',
                         style: textTheme.displaySmall?.copyWith(
-                          color: Colors.white,
+                          color: const Color(0xFF111318),
                           fontSize: 32,
                           height: 1.04,
                           fontWeight: FontWeight.w800,
@@ -296,9 +271,11 @@ class _WelcomeContent extends StatelessWidget {
                       child: Text(
                         'Check balances, reload funds, manage RFID cards, and review laundry usage from one fast app.',
                         style: textTheme.bodyMedium?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.62),
+                          color: const Color(
+                            0xFF111318,
+                          ).withValues(alpha: 0.56),
                           height: 1.35,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),

@@ -50,8 +50,11 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
       parent: _warmGradientController,
       curve: Curves.easeInOutCubic,
     );
-    _labelColor = ColorTween(begin: const Color(0xFF111318), end: Colors.white)
-        .animate(
+    _labelColor =
+        ColorTween(
+          begin: const Color(0xFF111318),
+          end: const Color(0xFF111318),
+        ).animate(
           CurvedAnimation(
             parent: _controller,
             curve: const Interval(0.46, 0.78, curve: Curves.easeOut),
@@ -279,27 +282,27 @@ class _SoftBlueOrb extends StatelessWidget {
                 radius: 0.72,
                 colors: [
                   _phaseColor(
-                    const Color.fromARGB(255, 24, 50, 244),
+                    const Color(0xFFB05CFF),
                     const Color(0xFFFF3D00),
                     const Color(0xFF12B76A),
-                  ).withValues(alpha: 0.98),
+                  ).withValues(alpha: 0.72),
                   _phaseColor(
-                    const Color.fromARGB(255, 5, 56, 241),
+                    const Color(0xFFFF6CB7),
                     const Color(0xFFFF6D00),
                     const Color(0xFF22C55E),
-                  ).withValues(alpha: 0.96),
+                  ).withValues(alpha: 0.48),
                   _phaseColor(
-                    const Color(0xFF078BFF),
+                    const Color(0xFFFF8F70),
                     const Color(0xFFFF9F1C),
                     const Color(0xFF34D399),
-                  ).withValues(alpha: 0.92),
+                  ).withValues(alpha: 0.36),
                   _phaseColor(
-                    const Color.fromARGB(255, 62, 175, 255),
+                    const Color(0xFF8B5CF6),
                     const Color(0xFFFFC15E),
                     const Color(0xFF86EFAC),
-                  ).withValues(alpha: 0.8),
+                  ).withValues(alpha: 0.22),
                   _phaseColor(
-                    const Color.fromARGB(255, 68, 155, 255),
+                    Colors.white,
                     const Color(0xFFFFE0A3),
                     const Color(0xFFBBF7D0),
                   ).withValues(alpha: 0),
@@ -321,17 +324,17 @@ class _SoftBlueOrb extends StatelessWidget {
                     radius: 0.8,
                     colors: [
                       _phaseColor(
-                        const Color.fromARGB(255, 139, 180, 255),
+                        const Color(0xFFFF8F70),
                         const Color(0xFFFF7A18),
                         const Color(0xFF16A34A),
-                      ).withValues(alpha: 0.92),
+                      ).withValues(alpha: 0.38),
                       _phaseColor(
-                        const Color.fromARGB(255, 107, 159, 255),
+                        const Color(0xFFFF6CB7),
                         const Color(0xFFFFA726),
                         const Color(0xFF4ADE80),
-                      ).withValues(alpha: 0.62),
+                      ).withValues(alpha: 0.24),
                       _phaseColor(
-                        const Color.fromARGB(255, 58, 125, 248),
+                        Colors.white,
                         const Color(0xFFFFCC80),
                         const Color(0xFFBBF7D0),
                       ).withValues(alpha: 0),
@@ -846,7 +849,7 @@ class _MorphingSubmitButton extends StatelessWidget {
               return Align(
                 alignment: Alignment.center,
                 child: Material(
-                  color: const Color(0xFF0B72FF),
+                  color: const Color(0xFF111318),
                   borderRadius: BorderRadius.circular(28),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
