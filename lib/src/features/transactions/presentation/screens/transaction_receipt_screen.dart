@@ -19,36 +19,50 @@ class TransactionReceiptScreen extends StatelessWidget {
     final transaction = findMockTransaction(transactionId);
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
       backgroundColor: const Color(0xFFF7F9FD),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: const Icon(FluentIcons.arrow_left_2),
-          tooltip: 'Back',
-        ),
-        title: Text(
-          'Receipt',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: const Color(0xFF111318),
-            fontSize: 14,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0,
-          ),
-        ),
-      ),
       body: transaction == null
           ? const _MissingTransaction()
           : Stack(
               children: [
                 const _ReceiptGradientBackground(),
                 SafeArea(child: _ReceiptContent(transaction: transaction)),
+                const Positioned(
+                  left: 22,
+                  right: 22,
+                  bottom: 0,
+                  child: SafeArea(child: _ReceiptDoneButton()),
+                ),
               ],
             ),
+    );
+  }
+}
+
+class _ReceiptDoneButton extends StatelessWidget {
+  const _ReceiptDoneButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: SizedBox(
+        height: 56,
+        child: FilledButton(
+          onPressed: () => context.pop(),
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF111318),
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(28),
+            ),
+            textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0,
+            ),
+          ),
+          child: const Text('Done'),
+        ),
+      ),
     );
   }
 }
@@ -124,7 +138,7 @@ class _ReceiptContent extends StatelessWidget {
     final statusColor = transaction.status.statusColor;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 78, 22, 32),
+      padding: const EdgeInsets.fromLTRB(22, 42, 22, 112),
       children: [
         _ReceiptReveal(
           delay: const Duration(milliseconds: 40),

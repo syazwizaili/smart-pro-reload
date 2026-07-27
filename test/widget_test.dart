@@ -136,12 +136,13 @@ void main() {
 
     await tester.tap(find.text('Wallet reload').first);
     await tester.pumpAndSettle();
-    expect(find.text('Receipt'), findsOneWidget);
     expect(find.text('SPR-20260727-1008'), findsOneWidget);
     expect(find.text('Payment method'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.byIcon(FluentIcons.arrow_left_2), findsNothing);
     expect(find.byIcon(FluentIcons.receipt_text), findsNothing);
 
-    await tester.tap(find.byIcon(FluentIcons.arrow_left_2));
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(find.text('Search transactions'), findsOneWidget);
 
