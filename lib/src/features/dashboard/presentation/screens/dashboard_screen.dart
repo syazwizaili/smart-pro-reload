@@ -422,16 +422,16 @@ class _MainDashboardViewState extends State<_MainDashboardView>
     super.dispose();
   }
 
-  String _formatMoney(int cents) {
-    return 'RM ${(cents / 100).toStringAsFixed(2)}';
+  String _formatPoints(int cents) {
+    return (cents / 100).toStringAsFixed(2);
   }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final available = widget.balance.maybeWhen(
-      data: (value) => _formatMoney(value.availableCents),
-      orElse: () => 'RM 0.00',
+      data: (value) => _formatPoints(value.availableCents),
+      orElse: () => '0.00',
     );
 
     return ListView(
@@ -441,7 +441,7 @@ class _MainDashboardViewState extends State<_MainDashboardView>
           animation: _controller,
           interval: const Interval(0, 0.42, curve: Curves.easeOutCubic),
           child: Text(
-            'Wallet Balance',
+            'Credit Balance',
             style: textTheme.bodyMedium?.copyWith(
               color: const Color(0xFF111318).withValues(alpha: 0.54),
               fontWeight: FontWeight.w900,
@@ -457,15 +457,32 @@ class _MainDashboardViewState extends State<_MainDashboardView>
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
-              available,
-              style: textTheme.displayLarge?.copyWith(
-                color: const Color(0xFF111318),
-                fontSize: 62,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0,
-                height: 0.98,
-              ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  available,
+                  style: textTheme.displayLarge?.copyWith(
+                    color: const Color(0xFF111318),
+                    fontSize: 62,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0,
+                    height: 0.98,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: Text(
+                    'pts',
+                    style: textTheme.titleMedium?.copyWith(
+                      color: const Color(0xFF111318).withValues(alpha: 0.56),
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -476,8 +493,8 @@ class _MainDashboardViewState extends State<_MainDashboardView>
           distance: 18,
           child: _ReloadAction(
             reloadAmount: widget.balance.maybeWhen(
-              data: (value) => _formatMoney(value.reloadCents),
-              orElse: () => 'RM 0.00',
+              data: (value) => _formatPoints(value.reloadCents),
+              orElse: () => '0.00',
             ),
           ),
         ),
@@ -581,13 +598,31 @@ class _ReloadAction extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              'Last reload $reloadAmount',
-              style: textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF111318).withValues(alpha: 0.48),
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0,
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  'Last reload $reloadAmount',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: const Color(0xFF111318).withValues(alpha: 0.48),
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 1),
+                  child: Text(
+                    'pts',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: const Color(0xFF111318).withValues(alpha: 0.42),
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
