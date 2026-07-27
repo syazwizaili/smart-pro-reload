@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_custom_icons/flutter_custom_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/storage/local_storage_provider.dart';
 import '../../../transactions/presentation/widgets/transactions_list_view.dart';
@@ -111,7 +112,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         actions: _selectedIndex == 0
             ? [
                 IconButton(
-                  onPressed: () {},
+                  onPressed: () => context.push('/notifications'),
                   icon: const Icon(FluentIcons.notification),
                   tooltip: 'Notifications',
                 ),
@@ -695,7 +696,7 @@ class _RfidCardPreview extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '8421  •  Balance RM 12.00',
+            '8421  •  Balance 12.00 pts',
             style: textTheme.bodySmall?.copyWith(
               color: Colors.white.withValues(alpha: 0.68),
               fontWeight: FontWeight.w800,

@@ -101,6 +101,26 @@ void main() {
     expect(find.byIcon(FluentIcons.receipt_text), findsOneWidget);
     expect(find.byIcon(FluentIcons.profile), findsOneWidget);
 
+    await tester.tap(find.byIcon(FluentIcons.notification));
+    await tester.pumpAndSettle();
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('Reload completed'), findsOneWidget);
+
+    await tester.tap(find.text('Reload completed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reload completed'), findsOneWidget);
+    expect(find.textContaining('50.00 pts'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.byIcon(FluentIcons.receipt_text), findsNothing);
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(find.text('Notifications'), findsOneWidget);
+
+    await tester.tap(find.byIcon(FluentIcons.arrow_left_2));
+    await tester.pumpAndSettle();
+    expect(find.text('Credit Balance'), findsOneWidget);
+
     final account = await storage.readJson('onboarding.account');
     expect(account?['phoneNumber'], '+60 12345');
     expect(account?['name'], 'Amin');
