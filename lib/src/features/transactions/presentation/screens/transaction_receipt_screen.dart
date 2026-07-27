@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -125,33 +126,105 @@ class _ReceiptContent extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(22, 78, 22, 32),
       children: [
-        _ReceiptHeroCard(transaction: transaction, statusColor: statusColor),
+        _ReceiptReveal(
+          delay: const Duration(milliseconds: 40),
+          child: _ReceiptHeaderCard(
+            transaction: transaction,
+            statusColor: statusColor,
+          ),
+        ),
         const SizedBox(height: 18),
-        _ReceiptSection(
-          title: 'Transaction Details',
-          rows: [
-            _ReceiptRow(label: 'Reference', value: transaction.reference),
-            _ReceiptRow(label: 'Date', value: transaction.formattedDate),
-            _ReceiptRow(label: 'Type', value: transaction.title),
-            _ReceiptRow(
-              label: 'Payment method',
-              value: transaction.paymentMethod,
-            ),
-            _ReceiptRow(label: 'Location', value: transaction.location),
-            _ReceiptRow(label: 'Description', value: transaction.description),
-          ],
+        _ReceiptReveal(
+          delay: const Duration(milliseconds: 130),
+          child: _ReceiptSection(
+            title: 'Transaction Details',
+            rows: [
+              _ReceiptRow(label: 'Reference', value: transaction.reference),
+              _ReceiptRow(label: 'Date', value: transaction.formattedDate),
+              _ReceiptRow(label: 'Type', value: transaction.title),
+              _ReceiptRow(
+                label: 'Payment method',
+                value: transaction.paymentMethod,
+              ),
+              _ReceiptRow(label: 'Location', value: transaction.location),
+              _ReceiptRow(label: 'Description', value: transaction.description),
+            ],
+          ),
         ),
         if (transaction.failureReason != null) ...[
           const SizedBox(height: 18),
-          _FailureReasonCard(reason: transaction.failureReason!),
+          _ReceiptReveal(
+            delay: const Duration(milliseconds: 220),
+            child: _FailureReasonCard(reason: transaction.failureReason!),
+          ),
         ],
       ],
     );
   }
 }
 
-class _ReceiptHeroCard extends StatelessWidget {
-  const _ReceiptHeroCard({
+class _ReceiptReveal extends StatefulWidget {
+  const _ReceiptReveal({required this.child, required this.delay});
+
+  final Widget child;
+  final Duration delay;
+
+  @override
+  State<_ReceiptReveal> createState() => _ReceiptRevealState();
+}
+
+class _ReceiptRevealState extends State<_ReceiptReveal>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _fade;
+  late final Animation<double> _scale;
+  late final Animation<Offset> _slide;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+    );
+    _fade = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+    _scale = Tween<double>(
+      begin: 0.96,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.08),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    _timer = Timer(widget.delay, () {
+      if (mounted) {
+        _controller.forward();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _fade,
+      child: SlideTransition(
+        position: _slide,
+        child: ScaleTransition(scale: _scale, child: widget.child),
+      ),
+    );
+  }
+}
+
+class _ReceiptHeaderCard extends StatelessWidget {
+  const _ReceiptHeaderCard({
     required this.transaction,
     required this.statusColor,
   });
@@ -184,17 +257,11 @@ class _ReceiptHeroCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Hero(
-                tag: transaction.heroTag,
-                child: Material(
-                  color: Colors.transparent,
-                  child: TransactionSummarySurface(
-                    transaction: transaction,
-                    backgroundColor: Colors.white.withValues(alpha: 0.64),
-                    borderRadius: 20,
-                    padding: const EdgeInsets.all(16),
-                  ),
-                ),
+              TransactionSummarySurface(
+                transaction: transaction,
+                backgroundColor: Colors.white.withValues(alpha: 0.64),
+                borderRadius: 20,
+                padding: const EdgeInsets.all(16),
               ),
               const SizedBox(height: 22),
               Text(

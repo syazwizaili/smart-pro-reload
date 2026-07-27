@@ -222,44 +222,65 @@ class _AnimatedTransactionTile extends StatelessWidget {
   }
 }
 
-class _TransactionTile extends StatelessWidget {
+class _TransactionTile extends StatefulWidget {
   const _TransactionTile({required this.transaction});
 
   final TransactionRecord transaction;
 
   @override
+  State<_TransactionTile> createState() => _TransactionTileState();
+}
+
+class _TransactionTileState extends State<_TransactionTile> {
+  bool _isPressed = false;
+
+  Future<void> _openTransaction() async {
+    if (_isPressed) {
+      return;
+    }
+
+    setState(() {
+      _isPressed = true;
+    });
+
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+
+    if (mounted) {
+      context.push('/transactions/${widget.transaction.id}');
+      setState(() {
+        _isPressed = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Hero(
-      tag: transaction.heroTag,
-      flightShuttleBuilder: _transactionFlightShuttle,
-      child: Material(
-        color: Colors.transparent,
+    return AnimatedScale(
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOutCubic,
+      scale: _isPressed ? 0.975 : 1,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(
+                0xFF0B72FF,
+              ).withValues(alpha: _isPressed ? 0.12 : 0),
+              blurRadius: _isPressed ? 24 : 0,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
         child: TransactionSummarySurface(
-          transaction: transaction,
-          onTap: () => context.push('/transactions/${transaction.id}'),
+          transaction: widget.transaction,
+          onTap: _openTransaction,
         ),
       ),
     );
   }
-}
-
-Widget _transactionFlightShuttle(
-  BuildContext flightContext,
-  Animation<double> animation,
-  HeroFlightDirection flightDirection,
-  BuildContext fromHeroContext,
-  BuildContext toHeroContext,
-) {
-  final hero =
-      (flightDirection == HeroFlightDirection.push
-              ? toHeroContext.widget
-              : fromHeroContext.widget)
-          as Hero;
-
-  return FadeTransition(
-    opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-    child: hero.child,
-  );
 }
 
 class TransactionSummarySurface extends StatelessWidget {
@@ -374,10 +395,6 @@ class TransactionSummarySurface extends StatelessWidget {
       ),
     );
   }
-}
-
-extension TransactionHeroPresentation on TransactionRecord {
-  String get heroTag => 'transaction-receipt-$id';
 }
 
 class _EmptyTransactions extends StatelessWidget {
