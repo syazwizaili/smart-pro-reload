@@ -1,0 +1,327 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_custom_icons/flutter_custom_icons.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../data/mock_transactions.dart';
+import '../../domain/entities/transaction_record.dart';
+
+class TransactionsListView extends StatefulWidget {
+  const TransactionsListView({super.key});
+
+  @override
+  State<TransactionsListView> createState() => _TransactionsListViewState();
+}
+
+class _TransactionsListViewState extends State<TransactionsListView> {
+  final _searchController = TextEditingController();
+  _DateFilter _filter = _DateFilter.all;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<TransactionRecord> get _filteredTransactions {
+    final query = _searchController.text.trim().toLowerCase();
+    final now = DateTime(2026, 7, 27);
+
+    return mockTransactions.where((transaction) {
+      final matchesSearch =
+          query.isEmpty ||
+          transaction.title.toLowerCase().contains(query) ||
+          transaction.reference.toLowerCase().contains(query) ||
+          transaction.description.toLowerCase().contains(query);
+      final matchesDate = switch (_filter) {
+        _DateFilter.all => true,
+        _DateFilter.today => _isSameDay(transaction.createdAt, now),
+        _DateFilter.week => transaction.createdAt.isAfter(
+          now.subtract(const Duration(days: 7)),
+        ),
+      };
+
+      return matchesSearch && matchesDate;
+    }).toList();
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final transactions = _filteredTransactions;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
+      children: [
+        TextField(
+          controller: _searchController,
+          onChanged: (_) => setState(() {}),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            hintText: 'Search transactions',
+            prefixIcon: const Icon(FluentIcons.search_normal),
+            filled: true,
+            fillColor: const Color(0xFFF4F6FA),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Color(0xFF0B72FF), width: 2),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _DateFilterChip(
+              label: 'All',
+              isSelected: _filter == _DateFilter.all,
+              onSelected: () => setState(() => _filter = _DateFilter.all),
+            ),
+            _DateFilterChip(
+              label: 'Today',
+              isSelected: _filter == _DateFilter.today,
+              onSelected: () => setState(() => _filter = _DateFilter.today),
+            ),
+            _DateFilterChip(
+              label: 'Last 7 days',
+              isSelected: _filter == _DateFilter.week,
+              onSelected: () => setState(() => _filter = _DateFilter.week),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Transactions',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: const Color(0xFF111318),
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (transactions.isEmpty)
+          const _EmptyTransactions()
+        else
+          for (final transaction in transactions) ...[
+            _TransactionTile(transaction: transaction),
+            const SizedBox(height: 10),
+          ],
+      ],
+    );
+  }
+}
+
+enum _DateFilter { all, today, week }
+
+class _DateFilterChip extends StatelessWidget {
+  const _DateFilterChip({
+    required this.label,
+    required this.isSelected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool isSelected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (_) => onSelected(),
+      showCheckmark: false,
+      selectedColor: const Color(0xFF171821),
+      backgroundColor: const Color(0xFFF4F6FA),
+      labelStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: isSelected ? Colors.white : const Color(0xFF111318),
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0,
+      ),
+      side: BorderSide.none,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    );
+  }
+}
+
+class _TransactionTile extends StatelessWidget {
+  const _TransactionTile({required this.transaction});
+
+  final TransactionRecord transaction;
+
+  @override
+  Widget build(BuildContext context) {
+    final statusColor = transaction.status.statusColor;
+
+    return Material(
+      color: const Color(0xFFF7F8FB),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: () => context.push('/transactions/${transaction.id}'),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: transaction.isCredit
+                      ? const Color(0xFFE9F2FF)
+                      : const Color(0xFFFFF4E5),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  transaction.isCredit
+                      ? FluentIcons.wallet_add
+                      : FluentIcons.card,
+                  size: 22,
+                  color: transaction.isCredit
+                      ? const Color(0xFF0B72FF)
+                      : const Color(0xFFF59E0B),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      transaction.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: const Color(0xFF111318),
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${transaction.formattedDate} • ${transaction.reference}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFF111318).withValues(alpha: 0.52),
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    transaction.signedAmount,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: const Color(0xFF111318),
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    transaction.status.label,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: statusColor,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyTransactions extends StatelessWidget {
+  const _EmptyTransactions();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF7F8FB),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        'No transactions found.',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: const Color(0xFF111318).withValues(alpha: 0.58),
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0,
+        ),
+      ),
+    );
+  }
+}
+
+extension TransactionPresentation on TransactionRecord {
+  String get formattedAmount => 'RM ${amount.toStringAsFixed(2)}';
+
+  String get signedAmount {
+    final sign = isCredit ? '+' : '-';
+    return '$sign$formattedAmount';
+  }
+
+  String get formattedDate {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final month = months[createdAt.month - 1];
+    final hour = createdAt.hour.toString().padLeft(2, '0');
+    final minute = createdAt.minute.toString().padLeft(2, '0');
+
+    return '${createdAt.day} $month ${createdAt.year}, $hour:$minute';
+  }
+}
+
+extension TransactionStatusPresentation on TransactionStatus {
+  String get label {
+    return switch (this) {
+      TransactionStatus.success => 'Success',
+      TransactionStatus.failed => 'Failed',
+      TransactionStatus.pending => 'Pending',
+    };
+  }
+
+  Color get statusColor {
+    return switch (this) {
+      TransactionStatus.success => const Color(0xFF16A34A),
+      TransactionStatus.failed => const Color(0xFFE5484D),
+      TransactionStatus.pending => const Color(0xFFF59E0B),
+    };
+  }
+}

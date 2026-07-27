@@ -3,12 +3,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/onboarding/presentation/screens/phone_number_screen.dart';
+import '../../features/transactions/presentation/screens/transaction_receipt_screen.dart';
 import '../../features/welcome/presentation/screens/welcome_screen.dart';
 
 enum AppRoute {
   welcome('/'),
   phoneNumber('/phone-number'),
-  dashboard('/dashboard');
+  dashboard('/dashboard'),
+  transactionReceipt('/transactions/:transactionId');
 
   const AppRoute(this.path);
 
@@ -41,6 +43,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return NoTransitionPage<void>(
             key: state.pageKey,
             child: const DashboardScreen(),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoute.transactionReceipt.path,
+        name: AppRoute.transactionReceipt.name,
+        builder: (context, state) {
+          return TransactionReceiptScreen(
+            transactionId: state.pathParameters['transactionId'] ?? '',
           );
         },
       ),

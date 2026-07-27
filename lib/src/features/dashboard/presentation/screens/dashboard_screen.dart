@@ -5,6 +5,7 @@ import 'package:flutter_custom_icons/flutter_custom_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/storage/local_storage_provider.dart';
+import '../../../transactions/presentation/widgets/transactions_list_view.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -331,6 +332,10 @@ class _DashboardTabView extends StatelessWidget {
 
     if (tab.title == 'Profile') {
       return const _ProfileMenuView();
+    }
+
+    if (tab.title == 'Transactions') {
+      return const TransactionsListView();
     }
 
     return Padding(

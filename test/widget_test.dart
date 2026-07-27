@@ -129,10 +129,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Transactions'), findsWidgets);
     expect(find.byIcon(FluentIcons.notification), findsNothing);
-    expect(
-      find.text('Reload transactions history will appear here.'),
-      findsOneWidget,
-    );
+    expect(find.text('Search transactions'), findsOneWidget);
+    expect(find.text('Wallet reload'), findsWidgets);
+    expect(find.text('RFID card reload'), findsWidgets);
+    expect(find.text('Failed'), findsWidgets);
+
+    await tester.tap(find.text('Wallet reload').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Receipt'), findsOneWidget);
+    expect(find.text('SPR-20260727-1008'), findsOneWidget);
+    expect(find.text('Payment method'), findsOneWidget);
+    expect(find.byIcon(FluentIcons.receipt_text), findsNothing);
+
+    await tester.tap(find.byIcon(FluentIcons.arrow_left_2));
+    await tester.pumpAndSettle();
+    expect(find.text('Search transactions'), findsOneWidget);
 
     await tester.tap(find.byIcon(FluentIcons.profile));
     await tester.pumpAndSettle();
