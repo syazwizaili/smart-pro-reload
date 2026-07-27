@@ -93,6 +93,10 @@ void main() {
     expect(find.text('Welcome, Amin'), findsOneWidget);
     expect(find.byIcon(FluentIcons.notification), findsOneWidget);
     expect(find.text('Main'), findsWidgets);
+    expect(find.text('Wallet Balance'), findsOneWidget);
+    expect(find.text('RM 24.80'), findsOneWidget);
+    expect(find.text('Reload'), findsOneWidget);
+    expect(find.text('RFID Cards'), findsOneWidget);
     expect(find.byIcon(FluentIcons.receipt_text), findsOneWidget);
     expect(find.byIcon(FluentIcons.profile), findsOneWidget);
 

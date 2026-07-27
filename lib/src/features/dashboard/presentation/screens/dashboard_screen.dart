@@ -1,11 +1,11 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_custom_icons/flutter_custom_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/storage/local_storage_provider.dart';
 import '../../../transactions/presentation/widgets/transactions_list_view.dart';
+import '../../../wallet/domain/entities/wallet_balance.dart';
+import '../../../wallet/presentation/providers/wallet_provider.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -122,7 +122,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       body: Stack(
         children: [
           if (_selectedIndex == 0)
-            _DashboardBlueOrb(fade: _orbFade, slide: _orbSlide),
+            _DashboardSoftBackground(fade: _orbFade, slide: _orbSlide),
           SafeArea(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 420),
@@ -321,13 +321,13 @@ class _DashboardTab {
   final IconData icon;
 }
 
-class _DashboardTabView extends StatelessWidget {
+class _DashboardTabView extends ConsumerWidget {
   const _DashboardTabView({super.key, required this.tab});
 
   final _DashboardTab tab;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
 
     if (tab.title == 'Profile') {
@@ -336,6 +336,12 @@ class _DashboardTabView extends StatelessWidget {
 
     if (tab.title == 'Transactions') {
       return const TransactionsListView();
+    }
+
+    if (tab.title == 'Main') {
+      final walletBalance = ref.watch(walletBalanceProvider);
+
+      return _MainDashboardView(balance: walletBalance);
     }
 
     return Padding(
@@ -375,6 +381,259 @@ class _DashboardTabView extends StatelessWidget {
           ),
           const Spacer(),
         ],
+      ),
+    );
+  }
+}
+
+class _MainDashboardView extends StatelessWidget {
+  const _MainDashboardView({required this.balance});
+
+  final AsyncValue<WalletBalance> balance;
+
+  String _formatMoney(int cents) {
+    return 'RM ${(cents / 100).toStringAsFixed(2)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final available = balance.maybeWhen(
+      data: (value) => _formatMoney(value.availableCents),
+      orElse: () => 'RM 0.00',
+    );
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 92, 24, 28),
+      children: [
+        Text(
+          'Wallet Balance',
+          style: textTheme.bodyMedium?.copyWith(
+            color: const Color(0xFF111318).withValues(alpha: 0.54),
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0,
+          ),
+        ),
+        const SizedBox(height: 6),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            available,
+            style: textTheme.displayLarge?.copyWith(
+              color: const Color(0xFF111318),
+              fontSize: 62,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0,
+              height: 0.98,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        _ReloadAction(
+          reloadAmount: balance.maybeWhen(
+            data: (value) => _formatMoney(value.reloadCents),
+            orElse: () => 'RM 0.00',
+          ),
+        ),
+        const SizedBox(height: 96),
+        Text(
+          'RFID Cards',
+          style: textTheme.titleMedium?.copyWith(
+            color: const Color(0xFF111318),
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0,
+          ),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 178,
+          child: Row(
+            children: const [
+              Expanded(flex: 7, child: _RfidCardPreview()),
+              SizedBox(width: 12),
+              Expanded(flex: 4, child: _AddRfidCardTile()),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReloadAction extends StatelessWidget {
+  const _ReloadAction({required this.reloadAmount});
+
+  final String reloadAmount;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: const Color(0xFF111318),
+            borderRadius: BorderRadius.circular(19),
+          ),
+          child: const Icon(Icons.add_rounded, color: Colors.white, size: 24),
+        ),
+        const SizedBox(width: 12),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Reload',
+              style: textTheme.bodyMedium?.copyWith(
+                color: const Color(0xFF111318),
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Last reload $reloadAmount',
+              style: textTheme.bodySmall?.copyWith(
+                color: const Color(0xFF111318).withValues(alpha: 0.48),
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _RfidCardPreview extends StatelessWidget {
+  const _RfidCardPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF171821), Color(0xFF303342)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF111318).withValues(alpha: 0.18),
+            blurRadius: 26,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  FluentIcons.card,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'Active',
+                style: textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFF80F3B0),
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0,
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          Text(
+            'Laundry RFID',
+            style: textTheme.bodyMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '8421  •  Balance RM 12.00',
+            style: textTheme.bodySmall?.copyWith(
+              color: Colors.white.withValues(alpha: 0.68),
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddRfidCardTile extends StatelessWidget {
+  const _AddRfidCardTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Material(
+      color: Colors.white.withValues(alpha: 0.72),
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        onTap: () {},
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.78)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF2E8FF),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(
+                  Icons.add_rounded,
+                  color: Color(0xFF7C3AED),
+                  size: 26,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Add RFID',
+                textAlign: TextAlign.center,
+                style: textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFF111318),
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -550,8 +809,8 @@ class _LogoutButton extends StatelessWidget {
   }
 }
 
-class _DashboardBlueOrb extends StatelessWidget {
-  const _DashboardBlueOrb({required this.fade, required this.slide});
+class _DashboardSoftBackground extends StatelessWidget {
+  const _DashboardSoftBackground({required this.fade, required this.slide});
 
   final Animation<double> fade;
   final Animation<Offset> slide;
@@ -564,108 +823,47 @@ class _DashboardBlueOrb extends StatelessWidget {
           opacity: fade,
           child: SlideTransition(
             position: slide,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final width = constraints.maxWidth;
-                final height = constraints.maxHeight;
-                final orbSize = width > height ? width * 1.35 : height * 0.92;
-
-                return Stack(
-                  clipBehavior: Clip.hardEdge,
-                  children: [
-                    Positioned(
-                      top: -orbSize * 0.8,
-                      left: (width - orbSize) / 2,
-                      width: orbSize,
-                      height: orbSize,
-                      child: ImageFiltered(
-                        imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(
-                                  center: const Alignment(0, -0.08),
-                                  radius: 0.72,
-                                  colors: [
-                                    const Color.fromARGB(
-                                      255,
-                                      24,
-                                      50,
-                                      244,
-                                    ).withValues(alpha: 0.98),
-                                    const Color.fromARGB(
-                                      255,
-                                      5,
-                                      56,
-                                      241,
-                                    ).withValues(alpha: 0.96),
-                                    const Color(
-                                      0xFF078BFF,
-                                    ).withValues(alpha: 0.92),
-                                    const Color.fromARGB(
-                                      255,
-                                      62,
-                                      175,
-                                      255,
-                                    ).withValues(alpha: 0.8),
-                                    const Color.fromARGB(
-                                      255,
-                                      68,
-                                      155,
-                                      255,
-                                    ).withValues(alpha: 0),
-                                  ],
-                                  stops: const [0, 0.34, 0.58, 0.8, 1],
-                                ),
-                              ),
-                            ),
-                            Align(
-                              alignment: Alignment.bottomCenter,
-                              child: FractionallySizedBox(
-                                widthFactor: 0.92,
-                                heightFactor: 0.55,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: RadialGradient(
-                                      center: Alignment.bottomCenter,
-                                      radius: 0.8,
-                                      colors: [
-                                        const Color.fromARGB(
-                                          255,
-                                          139,
-                                          180,
-                                          255,
-                                        ).withValues(alpha: 0.92),
-                                        const Color.fromARGB(
-                                          255,
-                                          107,
-                                          159,
-                                          255,
-                                        ).withValues(alpha: 0.62),
-                                        const Color.fromARGB(
-                                          255,
-                                          58,
-                                          125,
-                                          248,
-                                        ).withValues(alpha: 0),
-                                      ],
-                                      stops: const [0, 0.58, 1],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(-0.95, -0.22),
+                  radius: 1.12,
+                  colors: [
+                    Color(0x55B05CFF),
+                    Color(0x2DFF6CB7),
+                    Color(0x00FFFFFF),
                   ],
-                );
-              },
+                  stops: [0, 0.45, 1],
+                ),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0.74, 0.28),
+                    radius: 0.9,
+                    colors: [
+                      Color(0x42FF8F70),
+                      Color(0x228B5CF6),
+                      Color(0x00FFFFFF),
+                    ],
+                    stops: [0, 0.52, 1],
+                  ),
+                ),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFFFFFFF),
+                        Color(0x00FFFFFF),
+                        Color(0xFFFFFFFF),
+                      ],
+                      stops: [0, 0.52, 1],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
