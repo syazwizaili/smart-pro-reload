@@ -229,95 +229,155 @@ class _TransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Hero(
+      tag: transaction.heroTag,
+      flightShuttleBuilder: _transactionFlightShuttle,
+      child: Material(
+        color: Colors.transparent,
+        child: TransactionSummarySurface(
+          transaction: transaction,
+          onTap: () => context.push('/transactions/${transaction.id}'),
+        ),
+      ),
+    );
+  }
+}
+
+Widget _transactionFlightShuttle(
+  BuildContext flightContext,
+  Animation<double> animation,
+  HeroFlightDirection flightDirection,
+  BuildContext fromHeroContext,
+  BuildContext toHeroContext,
+) {
+  final hero =
+      (flightDirection == HeroFlightDirection.push
+              ? toHeroContext.widget
+              : fromHeroContext.widget)
+          as Hero;
+
+  return FadeTransition(
+    opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+    child: hero.child,
+  );
+}
+
+class TransactionSummarySurface extends StatelessWidget {
+  const TransactionSummarySurface({
+    super.key,
+    required this.transaction,
+    this.onTap,
+    this.padding = const EdgeInsets.all(16),
+    this.borderRadius = 16,
+    this.backgroundColor = const Color(0xFFF7F8FB),
+  });
+
+  final TransactionRecord transaction;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+  final double borderRadius;
+  final Color backgroundColor;
+
+  @override
+  Widget build(BuildContext context) {
     final statusColor = transaction.status.statusColor;
 
     return Material(
-      color: const Color(0xFFF7F8FB),
-      borderRadius: BorderRadius.circular(16),
+      color: backgroundColor,
+      borderRadius: BorderRadius.circular(borderRadius),
       child: InkWell(
-        onTap: () => context.push('/transactions/${transaction.id}'),
-        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(borderRadius),
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: transaction.isCredit
-                      ? const Color(0xFFE9F2FF)
-                      : const Color(0xFFFFF4E5),
-                  borderRadius: BorderRadius.circular(14),
+          padding: padding,
+          child: DefaultTextStyle.merge(
+            style: Theme.of(context).textTheme.bodyMedium,
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: transaction.isCredit
+                        ? const Color(0xFFE9F2FF)
+                        : const Color(0xFFFFF4E5),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    transaction.isCredit
+                        ? FluentIcons.wallet_add
+                        : FluentIcons.card,
+                    size: 22,
+                    color: transaction.isCredit
+                        ? const Color(0xFF0B72FF)
+                        : const Color(0xFFF59E0B),
+                  ),
                 ),
-                child: Icon(
-                  transaction.isCredit
-                      ? FluentIcons.wallet_add
-                      : FluentIcons.card,
-                  size: 22,
-                  color: transaction.isCredit
-                      ? const Color(0xFF0B72FF)
-                      : const Color(0xFFF59E0B),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        transaction.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: const Color(0xFF111318),
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${transaction.formattedDate} • ${transaction.reference}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: const Color(
+                            0xFF111318,
+                          ).withValues(alpha: 0.52),
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      transaction.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      transaction.signedAmount,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: const Color(0xFF111318),
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
-                      '${transaction.formattedDate} • ${transaction.reference}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      transaction.status.label,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFF111318).withValues(alpha: 0.52),
-                        fontWeight: FontWeight.w700,
+                        color: statusColor,
+                        fontWeight: FontWeight.w900,
                         letterSpacing: 0,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    transaction.signedAmount,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: const Color(0xFF111318),
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    transaction.status.label,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: statusColor,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+extension TransactionHeroPresentation on TransactionRecord {
+  String get heroTag => 'transaction-receipt-$id';
 }
 
 class _EmptyTransactions extends StatelessWidget {
