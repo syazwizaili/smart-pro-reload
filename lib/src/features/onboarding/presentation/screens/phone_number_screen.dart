@@ -69,13 +69,6 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
           ),
         );
 
-    _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed &&
-          mounted &&
-          !_isCreatingAccount) {
-        _phoneFocusNode.requestFocus();
-      }
-    });
     _controller.forward();
   }
 
@@ -150,27 +143,26 @@ class _PhoneNumberScreenState extends ConsumerState<PhoneNumberScreen>
                     final stableHeight = _largestContentHeight > 0
                         ? _largestContentHeight
                         : constraints.maxHeight;
-                    final centeredTop = (stableHeight * 0.5) - 100;
-                    final maxTop = constraints.maxHeight > 120
-                        ? constraints.maxHeight - 120
-                        : 0.0;
-                    final minTop = maxTop >= 96 ? 96.0 : 0.0;
-                    final clampedTop = centeredTop
-                        .clamp(minTop, maxTop)
-                        .toDouble();
+                    final isKeyboardShowing =
+                        stableHeight - constraints.maxHeight > 120;
 
                     return Stack(
                       children: [
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: clampedTop,
-                          child: Center(
+                        Positioned.fill(
+                          child: AnimatedAlign(
+                            duration: const Duration(milliseconds: 420),
+                            curve: Curves.easeOutCubic,
+                            alignment: isKeyboardShowing
+                                ? Alignment.bottomCenter
+                                : Alignment.center,
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 430),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 28,
+                                padding: EdgeInsets.fromLTRB(
+                                  28,
+                                  96,
+                                  28,
+                                  isKeyboardShowing ? 18 : 0,
                                 ),
                                 child: FadeTransition(
                                   opacity: _contentFade,
@@ -516,7 +508,25 @@ class _PhoneNumberFormState extends State<_PhoneNumberForm>
               ),
               decoration: InputDecoration(
                 hintText: 'Phone number',
-                prefixText: '+60  ',
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.only(left: 18, right: 8),
+                  child: Align(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Text(
+                      '+60',
+                      style: textTheme.titleMedium?.copyWith(
+                        color: const Color(0xFF111318),
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0,
+                      ),
+                    ),
+                  ),
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 0,
+                  minHeight: 0,
+                ),
                 filled: true,
                 fillColor: const Color(0xFFF4F6FA),
                 border: OutlineInputBorder(
