@@ -386,10 +386,41 @@ class _DashboardTabView extends ConsumerWidget {
   }
 }
 
-class _MainDashboardView extends StatelessWidget {
+class _MainDashboardView extends StatefulWidget {
   const _MainDashboardView({required this.balance});
 
   final AsyncValue<WalletBalance> balance;
+
+  @override
+  State<_MainDashboardView> createState() => _MainDashboardViewState();
+}
+
+class _MainDashboardViewState extends State<_MainDashboardView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 980),
+    )..forward();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MainDashboardView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.balance.isLoading && !widget.balance.isLoading) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   String _formatMoney(int cents) {
     return 'RM ${(cents / 100).toStringAsFixed(2)}';
@@ -398,7 +429,7 @@ class _MainDashboardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final available = balance.maybeWhen(
+    final available = widget.balance.maybeWhen(
       data: (value) => _formatMoney(value.availableCents),
       orElse: () => 'RM 0.00',
     );
@@ -406,57 +437,113 @@ class _MainDashboardView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 92, 24, 28),
       children: [
-        Text(
-          'Wallet Balance',
-          style: textTheme.bodyMedium?.copyWith(
-            color: const Color(0xFF111318).withValues(alpha: 0.54),
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0,
+        _MainReveal(
+          animation: _controller,
+          interval: const Interval(0, 0.42, curve: Curves.easeOutCubic),
+          child: Text(
+            'Wallet Balance',
+            style: textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFF111318).withValues(alpha: 0.54),
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0,
+            ),
           ),
         ),
         const SizedBox(height: 6),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            available,
-            style: textTheme.displayLarge?.copyWith(
-              color: const Color(0xFF111318),
-              fontSize: 62,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0,
-              height: 0.98,
+        _MainReveal(
+          animation: _controller,
+          interval: const Interval(0.08, 0.52, curve: Curves.easeOutCubic),
+          distance: 22,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              available,
+              style: textTheme.displayLarge?.copyWith(
+                color: const Color(0xFF111318),
+                fontSize: 62,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0,
+                height: 0.98,
+              ),
             ),
           ),
         ),
         const SizedBox(height: 18),
-        _ReloadAction(
-          reloadAmount: balance.maybeWhen(
-            data: (value) => _formatMoney(value.reloadCents),
-            orElse: () => 'RM 0.00',
+        _MainReveal(
+          animation: _controller,
+          interval: const Interval(0.24, 0.66, curve: Curves.easeOutCubic),
+          distance: 18,
+          child: _ReloadAction(
+            reloadAmount: widget.balance.maybeWhen(
+              data: (value) => _formatMoney(value.reloadCents),
+              orElse: () => 'RM 0.00',
+            ),
           ),
         ),
         const SizedBox(height: 96),
-        Text(
-          'RFID Cards',
-          style: textTheme.titleMedium?.copyWith(
-            color: const Color(0xFF111318),
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0,
+        _MainReveal(
+          animation: _controller,
+          interval: const Interval(0.42, 0.78, curve: Curves.easeOutCubic),
+          child: Text(
+            'RFID Cards',
+            style: textTheme.titleMedium?.copyWith(
+              color: const Color(0xFF111318),
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0,
+            ),
           ),
         ),
         const SizedBox(height: 14),
-        SizedBox(
-          height: 178,
-          child: Row(
-            children: const [
-              Expanded(flex: 7, child: _RfidCardPreview()),
-              SizedBox(width: 12),
-              Expanded(flex: 4, child: _AddRfidCardTile()),
-            ],
+        _MainReveal(
+          animation: _controller,
+          interval: const Interval(0.52, 1, curve: Curves.easeOutCubic),
+          distance: 28,
+          child: SizedBox(
+            height: 178,
+            child: Row(
+              children: const [
+                Expanded(flex: 7, child: _RfidCardPreview()),
+                SizedBox(width: 12),
+                Expanded(flex: 4, child: _AddRfidCardTile()),
+              ],
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MainReveal extends StatelessWidget {
+  const _MainReveal({
+    required this.animation,
+    required this.interval,
+    required this.child,
+    this.distance = 16,
+  });
+
+  final Animation<double> animation;
+  final Curve interval;
+  final Widget child;
+  final double distance;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (context, child) {
+        final progress = interval.transform(animation.value);
+
+        return Opacity(
+          opacity: progress,
+          child: Transform.translate(
+            offset: Offset(0, distance * (1 - progress)),
+            child: child,
+          ),
+        );
+      },
     );
   }
 }
