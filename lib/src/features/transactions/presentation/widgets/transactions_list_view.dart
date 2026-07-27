@@ -12,14 +12,31 @@ class TransactionsListView extends StatefulWidget {
   State<TransactionsListView> createState() => _TransactionsListViewState();
 }
 
-class _TransactionsListViewState extends State<TransactionsListView> {
+class _TransactionsListViewState extends State<TransactionsListView>
+    with SingleTickerProviderStateMixin {
   final _searchController = TextEditingController();
+  late final AnimationController _listController;
   _DateFilter _filter = _DateFilter.all;
 
   @override
+  void initState() {
+    super.initState();
+    _listController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1050),
+    )..forward();
+  }
+
+  @override
   void dispose() {
+    _listController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _refreshTransactions() {
+    setState(() {});
+    _listController.forward(from: 0);
   }
 
   List<TransactionRecord> get _filteredTransactions {
@@ -57,7 +74,7 @@ class _TransactionsListViewState extends State<TransactionsListView> {
       children: [
         TextField(
           controller: _searchController,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => _refreshTransactions(),
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             hintText: 'Search transactions',
@@ -86,17 +103,26 @@ class _TransactionsListViewState extends State<TransactionsListView> {
             _DateFilterChip(
               label: 'All',
               isSelected: _filter == _DateFilter.all,
-              onSelected: () => setState(() => _filter = _DateFilter.all),
+              onSelected: () {
+                _filter = _DateFilter.all;
+                _refreshTransactions();
+              },
             ),
             _DateFilterChip(
               label: 'Today',
               isSelected: _filter == _DateFilter.today,
-              onSelected: () => setState(() => _filter = _DateFilter.today),
+              onSelected: () {
+                _filter = _DateFilter.today;
+                _refreshTransactions();
+              },
             ),
             _DateFilterChip(
               label: 'Last 7 days',
               isSelected: _filter == _DateFilter.week,
-              onSelected: () => setState(() => _filter = _DateFilter.week),
+              onSelected: () {
+                _filter = _DateFilter.week;
+                _refreshTransactions();
+              },
             ),
           ],
         ),
@@ -113,8 +139,12 @@ class _TransactionsListViewState extends State<TransactionsListView> {
         if (transactions.isEmpty)
           const _EmptyTransactions()
         else
-          for (final transaction in transactions) ...[
-            _TransactionTile(transaction: transaction),
+          for (var index = 0; index < transactions.length; index++) ...[
+            _AnimatedTransactionTile(
+              animation: _listController,
+              index: index,
+              transaction: transactions[index],
+            ),
             const SizedBox(height: 10),
           ],
       ],
@@ -151,6 +181,43 @@ class _DateFilterChip extends StatelessWidget {
       ),
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    );
+  }
+}
+
+class _AnimatedTransactionTile extends StatelessWidget {
+  const _AnimatedTransactionTile({
+    required this.animation,
+    required this.index,
+    required this.transaction,
+  });
+
+  final Animation<double> animation;
+  final int index;
+  final TransactionRecord transaction;
+
+  @override
+  Widget build(BuildContext context) {
+    final start = (index * 0.09).clamp(0.0, 0.82).toDouble();
+    final end = (start + 0.48).clamp(start + 0.01, 1.0).toDouble();
+
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        final rawProgress = ((animation.value - start) / (end - start))
+            .clamp(0.0, 1.0)
+            .toDouble();
+        final progress = Curves.easeOutCubic.transform(rawProgress);
+
+        return Opacity(
+          opacity: progress,
+          child: Transform.translate(
+            offset: Offset(0, 28 * (1 - progress)),
+            child: child,
+          ),
+        );
+      },
+      child: _TransactionTile(transaction: transaction),
     );
   }
 }
